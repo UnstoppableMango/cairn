@@ -64,7 +64,9 @@ in
     };
 
     forwardZones = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.listOf lib.types.str);
+      type = lib.types.addCheck (lib.types.attrsOf (lib.types.nonEmptyListOf lib.types.str)) (
+        zones: !(zones ? ".")
+      );
       default = { };
       example = {
         "home.lan" = [ "192.168.1.53" ];

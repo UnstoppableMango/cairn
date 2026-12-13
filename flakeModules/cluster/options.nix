@@ -632,7 +632,7 @@ let
           };
 
           forwardZones = mkOption {
-            type = types.attrsOf (types.listOf types.str);
+            type = types.addCheck (types.attrsOf (types.nonEmptyListOf types.str)) (zones: !(zones ? "."));
             default = { };
             example = {
               "home.lan" = [ "192.168.1.53" ];
