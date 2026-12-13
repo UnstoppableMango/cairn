@@ -8,6 +8,8 @@ The role accepts `kubernetesVersion`, a kubepkgs minor such as `"1.36"`. kubeadm
 
 `clusterIp` derives from `serviceClusterIpRange`, which defaults to nixpkgs' own apiserver default of `10.0.0.0/24`. Set it here alongside the apiserver's range rather than on its own; the machine bootstrapping the manifests need not be running an apiserver to read it from.
 
+`forwardZones` sends each named zone to its own resolvers ahead of the public forward, for a LAN domain that a resolver outside the cluster serves. It shapes only the default Corefile, so it does nothing once `corefile` is set.
+
 `nodeNames` defaults to the machines assigned this role, which is right while those machines are the ones running kubelets. Name the nodes outright when they are not.
 
 Each machine that seeds the image also labels its node `cairn/coredns-image=<tag>` through inoculant, and the Deployment requires that label alongside `nodeNames`. While control-plane machines are redeployed one at a time, new pods therefore only land on nodes that already have the new image (#103). A name in `nodeNames` that is not assigned this role never seeds the image, so no pod schedules there.

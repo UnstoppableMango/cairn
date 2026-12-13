@@ -631,6 +631,15 @@ let
             description = "Number of CoreDNS pod replicas.";
           };
 
+          forwardZones = mkOption {
+            type = types.addCheck (types.attrsOf (types.nonEmptyListOf types.str)) (zones: !(zones ? "."));
+            default = { };
+            example = {
+              "home.lan" = [ "192.168.1.53" ];
+            };
+            description = "Zones CoreDNS forwards to their own resolvers instead of the public ones. Ignored when `corefile` is set.";
+          };
+
           corefile = mkOption {
             type = types.nullOr types.lines;
             default = null;

@@ -322,7 +322,7 @@ let
     ++ assigned svc.kubeconfig.enable svc.kubeconfig.machines;
 
   corednsConfig = {
-    inherit (svc.coredns) clusterDomain replicas;
+    inherit (svc.coredns) clusterDomain forwardZones replicas;
   }
   // optionalAttrs (svc.coredns.nodeNames != null) { inherit (svc.coredns) nodeNames; }
   // optionalAttrs (svc.coredns.serviceClusterIpRange != null) {

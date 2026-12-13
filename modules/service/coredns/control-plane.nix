@@ -63,22 +63,47 @@ in
       description = "Number of CoreDNS pod replicas.";
     };
 
+    forwardZones = lib.mkOption {
+      type = lib.types.addCheck (lib.types.attrsOf (lib.types.nonEmptyListOf lib.types.str)) (
+        zones: !(zones ? ".")
+      );
+      default = { };
+      example = {
+        "home.lan" = [ "192.168.1.53" ];
+      };
+      description = ''
+        Zones CoreDNS forwards to their own resolvers instead of the public
+        ones, such as a LAN domain served by a resolver outside the cluster.
+        Ignored when `corefile` is set.
+      '';
+    };
+
     corefile = lib.mkOption {
       type = lib.types.str;
-      default = ''
-        .:${toString ports.dns} {
-          errors
-          health :${toString ports.health}
-          kubernetes ${cfg.clusterDomain} in-addr.arpa ip6.arpa {
-            pods insecure
-            fallthrough in-addr.arpa ip6.arpa
-          }
-          forward . 1.1.1.1 1.0.0.1
-          cache 30
-          loop
-          reload
-          loadbalance
-        }'';
+      default =
+        lib.concatStrings (
+          lib.mapAttrsToList (zone: servers: ''
+            ${zone}:${toString ports.dns} {
+              errors
+              forward . ${lib.concatStringsSep " " servers}
+              cache 30
+            }
+          '') cfg.forwardZones
+        )
+        + ''
+          .:${toString ports.dns} {
+            errors
+            health :${toString ports.health}
+            kubernetes ${cfg.clusterDomain} in-addr.arpa ip6.arpa {
+              pods insecure
+              fallthrough in-addr.arpa ip6.arpa
+            }
+            forward . 1.1.1.1 1.0.0.1
+            cache 30
+            loop
+            reload
+            loadbalance
+          }'';
       description = "CoreDNS Corefile contents.";
     };
 
