@@ -173,6 +173,28 @@
                     hostPkgs = inputs.nixpkgs-stable.legacyPackages.${system};
                     clanSettings.nixpkgs = inputs.nixpkgs-stable;
                     defaults._module.args.clan-core = inputs.clan-core;
+                    # clan's helper library, rebuilt with the stable driver's
+                    # Python instead of the one clan-core builds it with.
+                    extraPythonPackages =
+                      let
+                        testLib = inputs.clan-core.legacyPackages.${system}.nixosTestLib;
+                      in
+                      lib.mkForce (p: [
+                        (p.buildPythonPackage {
+                          inherit (testLib)
+                            pname
+                            version
+                            src
+                            postPatch
+                            ;
+                          format = "pyproject";
+                          nativeBuildInputs = [
+                            p.setuptools
+                            p.wheel
+                          ];
+                          doCheck = false;
+                        })
+                      ]);
                   };
                 };
               }
