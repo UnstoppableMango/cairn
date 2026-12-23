@@ -98,12 +98,11 @@
       };
 
       # The seeded images (coredns, metrics-server, kube-state-metrics, the
-      # pause shim and this
-      # test's own) land in containerd's store on the VM's writable disk. The
-      # NixOS test default is small enough that kubelet's image garbage
-      # collector crosses its disk-usage threshold and deletes the seeded
-      # images, which then cannot be re-pulled: every pod fails with
-      # ErrImageNeverPull long after the import succeeded.
+      # pause shim and this test's own) land in containerd's store on the
+      # VM's writable disk. The NixOS test default is small enough that
+      # kubelet's image garbage collector crosses its disk-usage threshold
+      # and deletes the seeded images, which then cannot be re-pulled: every
+      # pod fails with ErrImageNeverPull long after the import succeeded.
       virtualisation.diskSize = 8192;
       virtualisation.memorySize = 4096;
     };
@@ -189,11 +188,13 @@
 
     # kube-state-metrics: scraped through its Service from inside the
     # cluster, it reports the pod this test runs, which proves its RBAC lets
-    # it list pods and not just that the Deployment came up.
+    # it list pods and not just that the Deployment came up. Not `grep -q`:
+    # it exits at the first match, and under pipefail the SIGPIPE that
+    # kubectl then gets on the rest of the output fails the pipeline.
     node1.wait_until_succeeds(
         "kubectl exec smoke-test -- /bin/wget -qO-"
         " http://kube-state-metrics.kube-system.svc.cluster.local:8080/metrics"
-        " | grep -q '^kube_pod_info{.*pod=\"smoke-test\"'"
+        " | grep '^kube_pod_info{.*pod=\"smoke-test\"' >/dev/null"
     )
 
     node1.wait_until_succeeds(

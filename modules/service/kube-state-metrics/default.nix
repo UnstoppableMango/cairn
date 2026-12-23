@@ -26,7 +26,8 @@ in
           imports = [ controlPlane ];
           cluster.cairn = {
             inherit (settings) kubernetesVersion;
-            # Same default as metrics-server.
+            # The machines bootstrapping the manifests are the right guess,
+            # and the cluster option tree can name the nodes outright.
             kubeStateMetrics.nodeNames = lib.mkDefault (lib.attrNames roles.control-plane.machines);
           };
         };
