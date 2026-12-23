@@ -126,6 +126,7 @@ let
           "etcd"
           "flux"
           "inoculant"
+          "kube-state-metrics"
           "kubeconfig"
           "kubelet"
           "loadbalancer"
@@ -397,6 +398,24 @@ let
             "cp2"
             "cp3"
           ];
+    }
+    {
+      msg = "kube-state-metrics bootstraps from every control-plane machine";
+      cond =
+        lib.attrNames instances."kube-state-metrics".roles.control-plane.machines == [
+          "cp1"
+          "cp2"
+          "cp3"
+        ];
+    }
+    {
+      msg = "the pinned minor supplies the kube-state-metrics image";
+      cond =
+        let
+          ksm = consumer.config.nixosConfigurations.cp1.config.cluster.cairn.kubeStateMetrics;
+        in
+        ksm.package == pinned.sigs.kube-state-metrics
+        && ksm.image.imageTag == pinned.sigs.kube-state-metrics.version;
     }
     {
       # kubeadm ties CoreDNS to the minor, so cluster DNS moves with the pin

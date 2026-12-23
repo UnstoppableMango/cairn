@@ -97,7 +97,8 @@
         extraGroups = [ "wheel" ];
       };
 
-      # The seeded images (coredns, metrics-server, the pause shim and this
+      # The seeded images (coredns, metrics-server, kube-state-metrics, the
+      # pause shim and this
       # test's own) land in containerd's store on the VM's writable disk. The
       # NixOS test default is small enough that kubelet's image garbage
       # collector crosses its disk-usage threshold and deletes the seeded
@@ -185,6 +186,15 @@
         " | grep -q True"
     )
     node1.wait_until_succeeds("kubectl top node node1 | grep -q node1")
+
+    # kube-state-metrics: scraped through its Service from inside the
+    # cluster, it reports the pod this test runs, which proves its RBAC lets
+    # it list pods and not just that the Deployment came up.
+    node1.wait_until_succeeds(
+        "kubectl exec smoke-test -- /bin/wget -qO-"
+        " http://kube-state-metrics.kube-system.svc.cluster.local:8080/metrics"
+        " | grep -q '^kube_pod_info{.*pod=\"smoke-test\"'"
+    )
 
     node1.wait_until_succeeds(
         "kubectl get node node1 -o jsonpath='{.metadata.labels}'"

@@ -288,6 +288,16 @@ let
           }
         )
 
+        (instance (svc.kube-state-metrics.enable && svc.kube-state-metrics.machines != [ ])
+          "${prefix}kube-state-metrics"
+          {
+            module = mkModule "kube-state-metrics";
+            roles.control-plane =
+              mkRole svc.kube-state-metrics "kube-state-metrics" svc.kube-state-metrics.machines
+                (m: optionalAttrs (effectiveVersion m != null) { kubernetesVersion = effectiveVersion m; });
+          }
+        )
+
         (instance (svc.flux.enable && svc.flux.machines != [ ]) "${prefix}flux" {
           module = mkModule "flux";
           roles.control-plane = mkRole svc.flux "flux" svc.flux.machines (_: {
@@ -306,6 +316,7 @@ let
   etcdMachines = assigned svc.etcd.enable svc.etcd.machines;
   corednsMachines = assigned svc.coredns.enable svc.coredns.machines;
   metricsServerMachines = assigned svc.metrics-server.enable svc.metrics-server.machines;
+  kubeStateMetricsMachines = assigned svc.kube-state-metrics.enable svc.kube-state-metrics.machines;
 
   # kubelet/common.nix declares `cluster.cairn.kubelet.*`, and the node role
   # imports it, so this covers every machine running a kubelet.
@@ -341,6 +352,17 @@ let
   }
   // optionalAttrs (svc.metrics-server.package != null) { inherit (svc.metrics-server) package; }
   // optionalAttrs (svc.metrics-server.image != null) { inherit (svc.metrics-server) image; };
+
+  kubeStateMetricsConfig = {
+    inherit (svc.kube-state-metrics) replicas extraArgs;
+  }
+  // optionalAttrs (svc.kube-state-metrics.nodeNames != null) {
+    inherit (svc.kube-state-metrics) nodeNames;
+  }
+  // optionalAttrs (svc.kube-state-metrics.package != null) {
+    inherit (svc.kube-state-metrics) package;
+  }
+  // optionalAttrs (svc.kube-state-metrics.image != null) { inherit (svc.kube-state-metrics) image; };
 
   machineModule = mname: m: {
     imports = [
@@ -379,6 +401,9 @@ let
       }
       ++ optional (elem mname metricsServerMachines) {
         cluster.cairn.metricsServer = metricsServerConfig;
+      }
+      ++ optional (elem mname kubeStateMetricsMachines) {
+        cluster.cairn.kubeStateMetrics = kubeStateMetricsConfig;
       }
       ++ optional (elem mname kubeletMachines) {
         cluster.cairn.kubelet = {

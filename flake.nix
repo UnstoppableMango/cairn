@@ -135,6 +135,7 @@
               "@UnstoppableMango/inoculant"
               "@UnstoppableMango/coredns"
               "@UnstoppableMango/metrics-server"
+              "@UnstoppableMango/kube-state-metrics"
             ] config.flake.clan.modules;
           in
           {
