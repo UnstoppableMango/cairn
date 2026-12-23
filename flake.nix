@@ -124,12 +124,14 @@
         perSystem =
           { pkgs, self', ... }:
           let
-            # The services both VM tests boot.
+            # The services the VM tests boot. Only single-node-cluster runs
+            # the loadbalancer.
             cairnModules = lib.getAttrs [
               "@UnstoppableMango/pki"
               "@UnstoppableMango/etcd"
               "@UnstoppableMango/apiserver"
               "@UnstoppableMango/kubelet"
+              "@UnstoppableMango/loadbalancer"
               "@UnstoppableMango/network"
               "@UnstoppableMango/kubeconfig"
               "@UnstoppableMango/inoculant"

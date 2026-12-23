@@ -33,6 +33,11 @@ loadbalancer machine that fronts apiservers it does not run gets HAProxy's
 backend checks and a priority-only VIP election, which is the correct
 behaviour: there is no local apiserver whose health should move the VIP.
 
+The track script runs as `keepalived_script`, an unprivileged system user
+and group the role creates alongside it. keepalived refuses to run a script
+whose user does not exist and carries on without it, and the NixOS keepalived
+module names that user by default without creating it.
+
 `healthCheck.interval`, `.fall` and `.rise` tune the keepalived probe cadence.
 Disabling the health check falls back to plain TCP checks and a
 priority-only VIP election.
