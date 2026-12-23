@@ -156,6 +156,28 @@ base
       environment.etc = {
         "nix-snapshotter-test/plain.json".source = pod "plain" { };
         "nix-snapshotter-test/userns.json".source = pod "userns" (nodeStore // { hostUsers = false; });
+        # The seeded registry-style image, unpacked by the embedded overlay
+        # snapshotter, with a volume whose mount point runc has to create
+        # inside a directory of the image's own layer.
+        "nix-snapshotter-test/userns-registry.json".source = pod "userns-registry" {
+          hostUsers = false;
+          volumes = [
+            {
+              name = "probe";
+              emptyDir = { };
+            }
+          ];
+          container = {
+            image = "smoke-test:test";
+            imagePullPolicy = "Never";
+            volumeMounts = [
+              {
+                name = "probe";
+                mountPath = "/nix/probe";
+              }
+            ];
+          };
+        };
         "nix-snapshotter-test/sandbox-probe.nix".source = probeDrv;
       };
 
@@ -253,5 +275,14 @@ base
     assert out.startswith("/nix/store/"), out
     assert node1.succeed(f"cat {out}").strip() == "sandboxed"
     assert node1.succeed(f"kubectl exec userns -- cat {out}").strip() == "sandboxed"
+
+    # A registry image in a user-namespaced pod: its layers have to read as
+    # owned by the pod's root, or runc cannot create /nix/probe.
+    wait("kubectl apply -f /etc/nix-snapshotter-test/userns-registry.json")
+    wait(
+        "kubectl get pod userns-registry -o jsonpath='{.status.phase}' | grep -q Running",
+        "userns-registry",
+    )
+    node1.succeed("kubectl exec userns-registry -- /bin/touch /nix/probe/ok /nix/ok")
   '';
 }
