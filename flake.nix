@@ -125,12 +125,7 @@
         };
 
         perSystem =
-          {
-            pkgs,
-            self',
-            system,
-            ...
-          }:
+          { pkgs, self', ... }:
           let
             # The services both VM tests boot.
             cairnModules = lib.getAttrs [
@@ -157,47 +152,10 @@
               inherit cairnModules;
             };
 
-            # The same test on nixpkgs-stable. clan.nixosTests evaluates its
-            # nodes with clan-core's nixpkgs, which follows ours, so this calls
-            # clan's test module through the stable NixOS test framework. It
-            # sits in its own module because `checks.*` is set below.
             imports = [
-              {
-                checks = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-                  single-node-cluster-stable = (import "${inputs.nixpkgs-stable}/nixos/lib" { }).runTest {
-                    imports = [
-                      inputs.clan-core.modules.nixosTest.clanTest
-                      (import ./examples/single-node/tests/vm/default.nix { inherit cairnModules; })
-                    ];
-                    name = lib.mkForce "single-node-cluster-stable";
-                    hostPkgs = inputs.nixpkgs-stable.legacyPackages.${system};
-                    clanSettings.nixpkgs = inputs.nixpkgs-stable;
-                    defaults._module.args.clan-core = inputs.clan-core;
-                    # clan's helper library, rebuilt with the stable driver's
-                    # Python instead of the one clan-core builds it with.
-                    extraPythonPackages =
-                      let
-                        testLib = inputs.clan-core.legacyPackages.${system}.nixosTestLib;
-                      in
-                      lib.mkForce (p: [
-                        (p.buildPythonPackage {
-                          inherit (testLib)
-                            pname
-                            version
-                            src
-                            postPatch
-                            ;
-                          format = "pyproject";
-                          nativeBuildInputs = [
-                            p.setuptools
-                            p.wheel
-                          ];
-                          doCheck = false;
-                        })
-                      ]);
-                  };
-                };
-              }
+              (lib.modules.importApply ./nix/checks/single-node-stable.nix {
+                inherit inputs cairnModules;
+              })
             ];
 
             # Pods running straight off the node's nix store and building
