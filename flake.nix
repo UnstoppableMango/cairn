@@ -3,6 +3,9 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
+    # The stable release the single-node VM test also runs on, so a module that
+    # drifts between branches fails here before a stable consumer picks it up.
+    nixpkgs-stable.url = "github:nixos/nixpkgs?ref=nixos-26.11";
     systems.url = "github:UnstoppableMango/nix-systems";
 
     flake-parts = {
@@ -103,7 +106,7 @@
               checks = forCi (
                 system:
                 removeAttrs config.flake.checks.${system} (
-                  lib.attrNames config.allSystems.${system}.clan.nixosTests
+                  lib.attrNames config.allSystems.${system}.clan.nixosTests ++ [ "single-node-cluster-stable" ]
                 )
               );
               packages = forCi (system: config.flake.packages.${system});
@@ -122,7 +125,12 @@
         };
 
         perSystem =
-          { pkgs, self', ... }:
+          {
+            pkgs,
+            self',
+            system,
+            ...
+          }:
           let
             # The services both VM tests boot.
             cairnModules = lib.getAttrs [
@@ -148,6 +156,27 @@
             clan.nixosTests.single-node-cluster = import ./examples/single-node/tests/vm/default.nix {
               inherit cairnModules;
             };
+
+            # The same test on nixpkgs-stable. clan.nixosTests evaluates its
+            # nodes with clan-core's nixpkgs, which follows ours, so this calls
+            # clan's test module through the stable NixOS test framework. It
+            # sits in its own module because `checks.*` is set below.
+            imports = [
+              {
+                checks = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+                  single-node-cluster-stable = (import "${inputs.nixpkgs-stable}/nixos/lib" { }).runTest {
+                    imports = [
+                      inputs.clan-core.modules.nixosTest.clanTest
+                      (import ./examples/single-node/tests/vm/default.nix { inherit cairnModules; })
+                    ];
+                    name = lib.mkForce "single-node-cluster-stable";
+                    hostPkgs = inputs.nixpkgs-stable.legacyPackages.${system};
+                    clanSettings.nixpkgs = inputs.nixpkgs-stable;
+                    defaults._module.args.clan-core = inputs.clan-core;
+                  };
+                };
+              }
+            ];
 
             # Pods running straight off the node's nix store and building
             # through its nix-daemon; see the test for what it settles.

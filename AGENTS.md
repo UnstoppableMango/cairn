@@ -29,9 +29,11 @@ To run just the single-node VM test target directly:
 nix build .#checks.x86_64-linux.single-node-cluster --option allow-import-from-derivation true
 ```
 
+`single-node-cluster-stable` is the same test on the `nixpkgs-stable` input (`nixos-26.11`), so a module that drifts between NixOS branches fails here before a stable consumer such as rosequartz picks it up. Every other input, cairn's own `nixpkgs` included, stays on unstable. `clan.nixosTests` builds its nodes with clan-core's nixpkgs, which follows cairn's, so this check calls clan's `nixosTest.clanTest` module through the stable NixOS test framework in `flake.nix` instead. Moving to the next release means changing that input's `ref`.
+
 CI (`.github/workflows/ci.yml`) runs only `nix flake check --option allow-import-from-derivation true` on push to `main` and on PRs.
 
-Hercules CI builds `flake.herculesCI`: the same checks except the NixOS VM tests (`clan.nixosTests`), because its builder VM has no KVM and they time out under emulation.
+Hercules CI builds `flake.herculesCI`: the same checks except the NixOS VM tests (`clan.nixosTests` and `single-node-cluster-stable`), because its builder VM has no KVM and they time out under emulation.
 
 ## Architecture
 
