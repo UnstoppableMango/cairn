@@ -80,7 +80,6 @@
         systems = import inputs.systems;
 
         imports = with inputs; [
-          systems.flakeModule or { }
           treefmt-nix.flakeModule
           flake-parts.flakeModules.modules
           flake-parts.flakeModules.flakeModules
@@ -90,6 +89,28 @@
 
         flake.flakeModules.default = cairnFlakeModule;
         flake.lib = cairnLib;
+
+        # The Hercules builder has no KVM, so the VM tests run emulated there
+        # and time out. GitHub Actions runs them with KVM.
+        flake.herculesCI =
+          let
+            ciSystems = import "${inputs.systems}/ci.nix";
+            forCi = f: lib.genAttrs ciSystems f;
+          in
+          {
+            inherit ciSystems;
+            onPush.default.outputs = {
+              checks = forCi (
+                system:
+                removeAttrs config.flake.checks.${system} (
+                  lib.attrNames config.allSystems.${system}.clan.nixosTests
+                )
+              );
+              packages = forCi (system: config.flake.packages.${system});
+              devShells = forCi (system: config.flake.devShells.${system});
+              formatter = forCi (system: config.flake.formatter.${system});
+            };
+          };
 
         clan = {
           imports = [

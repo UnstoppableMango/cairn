@@ -31,6 +31,8 @@ nix build .#checks.x86_64-linux.single-node-cluster --option allow-import-from-d
 
 CI (`.github/workflows/ci.yml`) runs only `nix flake check --option allow-import-from-derivation true` on push to `main` and on PRs.
 
+Hercules CI builds `flake.herculesCI`: the same checks except the NixOS VM tests (`clan.nixosTests`), because its builder VM has no KVM and they time out under emulation.
+
 ## Architecture
 
 ### Repo layout
