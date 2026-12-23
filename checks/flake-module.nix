@@ -420,6 +420,16 @@ let
         == [ "check_apiserver" ];
     }
     {
+      # keepalived silently drops a track script whose user does not exist.
+      msg = "the keepalived track script runs as an account that exists";
+      cond =
+        let
+          cp1 = consumer.config.nixosConfigurations.cp1.config;
+          inherit (cp1.services.keepalived.vrrpScripts.check_apiserver) user group;
+        in
+        cp1.users.users ? ${user} && cp1.users.groups ? ${group};
+    }
+    {
       msg = "cluster machines are excluded from bulk updates by default";
       cond =
         consumer.config.nixosConfigurations.cp1.config.clan.core.deployment.requireExplicitUpdate
