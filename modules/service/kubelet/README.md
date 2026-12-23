@@ -105,15 +105,14 @@ Registry images keep working through nix-snapshotter's embedded overlay snapshot
 The cluster option `services.kubelet.nixSnapshotter` sets it for every kubelet machine, and `machines.<name>.nixSnapshotter` overrides it for one.
 Switching a node discards the images and container snapshots containerd holds under its old snapshotter, so drain each node before switching it.
 
-Two things a workload needs, both covered by the `nix-snapshotter` VM test:
-
-- In a `hostUsers: false` pod, every volume's mount point has to exist in the image.
-  The root filesystem belongs to the host's root there, so runc cannot create a missing one.
-- An idmapped hostPath mount of the node's `/nix/store`, for builds through the node's daemon, needs a filesystem that supports idmapping, such as ext4.
-  virtiofs does not.
+An idmapped hostPath mount of the node's `/nix/store`, for builds through the node's daemon, needs a filesystem that supports idmapping, such as ext4.
+virtiofs does not.
+The `nix-snapshotter` VM test covers it.
 
 The module declares the `remap-ids` capability on containerd's `nix` proxy plugin, which nix-snapshotter does not advertise itself.
 Without it, containerd chowns the whole snapshot for a user-namespaced pod, which fails on the read-only store bind mounts.
+Upstream nix-snapshotter also never turns on id remapping in its embedded overlay snapshotter, so a user-namespaced pod's layers read as the overflow uid and runc cannot create mount points in them ([#124](https://github.com/UnstoppableMango/cairn/issues/124)).
+The default `package` is patched to turn it on wherever the kernel supports idmapped mounts, as containerd's overlay plugin does, and logs a warning where it cannot.
 
 ## Kubernetes version
 

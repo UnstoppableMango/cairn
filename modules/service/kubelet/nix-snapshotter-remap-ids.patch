@@ -1,0 +1,29 @@
+diff --git a/main.go b/main.go
+index 55035ab..7b6c4cb 100644
+--- a/main.go
++++ b/main.go
+@@ -10,6 +10,8 @@ import (
+ 
+ 	snapshotsapi "github.com/containerd/containerd/api/services/snapshots/v1"
+ 	"github.com/containerd/containerd/v2/contrib/snapshotservice"
++	"github.com/containerd/containerd/v2/plugins/snapshots/overlay"
++	"github.com/containerd/containerd/v2/plugins/snapshots/overlay/overlayutils"
+ 	"github.com/containerd/log"
+ 	"github.com/coreos/go-systemd/v22/daemon"
+ 	"github.com/pdtpartners/nix-snapshotter/pkg/config"
+@@ -136,6 +138,15 @@ func serve(ctx context.Context, cfg *config.Config) error {
+ 		snapshotterOpts = append(snapshotterOpts, nix.WithNixBuilder(nix.NewExternalBuilder(cfg.ExternalBuilder)))
+ 	}
+ 
++	// As containerd's overlay plugin does: with idmapped mounts, the layers of
++	// a user-namespaced container are mapped to its ids instead of reading as
++	// the overflow uid.
++	if ok, err := overlayutils.SupportsIDMappedMounts(); err == nil && ok {
++		snapshotterOpts = append(snapshotterOpts, nix.WithOverlayOpts(overlay.WithRemapIDs))
++	} else {
++		log.G(ctx).WithError(err).Warn("idmapped mounts unsupported, user-namespaced containers cannot remap layer ids")
++	}
++
+ 	sn, err := nix.NewSnapshotter(cfg.Root, snapshotterOpts...)
+ 	if err != nil {
+ 		return err
