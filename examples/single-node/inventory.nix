@@ -2,6 +2,7 @@
   moduleInput ? "cairn",
   ip ? "10.10.0.11",
   vip ? ip,
+  apiserverPort ? 6443,
   clusterName ? "single-node",
 }:
 {
@@ -29,8 +30,12 @@
       module.input = moduleInput;
 
       roles.control-plane.machines.node1.settings = {
-        inherit ip vip clusterName;
-        apiserverPort = 6443;
+        inherit
+          ip
+          vip
+          clusterName
+          apiserverPort
+          ;
       };
     };
 

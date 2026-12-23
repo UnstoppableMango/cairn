@@ -194,6 +194,8 @@ let
     lbWithoutApiserver =
       assert trackScriptsOf lb1 == [ ];
       assert lb1.services.keepalived.vrrpScripts == { };
+      assert !(lb1.users.users ? keepalived_script);
+      assert !(lb1.users.groups ? keepalived_script);
       lb1.services.keepalived.vrrpInstances.VI_K8S.priority;
 
     # It still fronts the apiserver it does not run, through the export.
@@ -207,6 +209,7 @@ let
       assert trackScriptsOf cp1 == [ "check_apiserver" ];
       assert lib.hasInfix "https://127.0.0.1:${toString apiserverPort}/readyz"
         cp1.services.keepalived.vrrpScripts.check_apiserver.script;
+      assert cp1.users.users ? ${cp1.services.keepalived.vrrpScripts.check_apiserver.user};
       cp1.services.keepalived.vrrpScripts.check_apiserver.weight;
 
     # CoreDNS derives its ClusterIP from the service CIDR it is given, not

@@ -1,6 +1,9 @@
 {
   cairnModules,
 }:
+let
+  vip = "192.168.1.100";
+in
 {
   name = "single-node-cluster";
 
@@ -20,7 +23,23 @@
         # range when the endpoint reconciler maintains the kubernetes
         # service endpoints, which is the default.
         ip = "192.168.1.1";
+        # The example skips the loadbalancer, but the test adds one so the
+        # keepalived track script runs somewhere. HAProxy takes 6443 on the
+        # VIP, so the apiserver moves to 6444, as in a real HA topology.
+        inherit vip;
+        apiserverPort = 6444;
       })
+      {
+        inventory.instances.loadbalancer = {
+          module.name = "@UnstoppableMango/loadbalancer";
+          module.input = "self";
+
+          roles.control-plane.machines.node1.settings = {
+            inherit vip;
+            interface = "eth1";
+          };
+        };
+      }
     ];
 
     machines.node1 =
@@ -201,5 +220,31 @@
         "kubectl get node node1 -o jsonpath='{.metadata.labels}'"
         " | grep -q 'node-role.kubernetes.io/control-plane'"
     )
+
+    # Last, since it stops the apiserver. keepalived drops a track script
+    # whose user does not exist and carries on without it, so a running
+    # unit proves nothing on its own.
+    node1.wait_for_unit("keepalived.service")
+    node1.wait_until_succeeds("ip -4 addr show eth1 | grep -q 'inet ${vip}/'")
+    node1.fail(
+        "journalctl -u keepalived.service"
+        " | grep -E 'does not exist|track script check_apiserver not found'"
+    )
+
+    def keepalived_since(since, pattern):
+        node1.wait_until_succeeds(
+            f"journalctl -u keepalived.service --since @{since} | grep -E '{pattern}'"
+        )
+
+    stopped = node1.succeed("date +%s").strip()
+    node1.succeed("systemctl stop kube-apiserver.service")
+    keepalived_since(stopped, r"VRRP_Script\(check_apiserver\) failed")
+    keepalived_since(stopped, "Changing effective priority from [0-9]+ to [0-9]+")
+
+    started = node1.succeed("date +%s").strip()
+    node1.succeed("systemctl start kube-apiserver.service")
+    keepalived_since(started, r"VRRP_Script\(check_apiserver\) succeeded")
+    node1.wait_until_succeeds("kubectl get --raw=/readyz")
+    node1.wait_until_succeeds("kubectl get nodes | grep -q ' Ready'")
   '';
 }

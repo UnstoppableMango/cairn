@@ -18,6 +18,11 @@ let
 
   trackApiserver = hc.enable && apiserverColocated;
 
+  # keepalived drops a track script whose user does not exist, and the
+  # NixOS module never creates nixpkgs' default `keepalived_script`. The
+  # probe only runs curl against the local /readyz, so it needs no root.
+  scriptUser = "keepalived_script";
+
   backends =
     lib.throwIf (cfg.apiserverBackends == [ ])
       "cluster.cairn.loadbalancer.apiserverBackends is empty, so HAProxy would front no apiserver at all. Assign the apiserver service somewhere in the cluster so its endpoints export reaches this machine."
@@ -71,8 +76,18 @@ in
           fall = hc.fall;
           rise = hc.rise;
           weight = -hc.weight;
+          user = scriptUser;
+          group = scriptUser;
         };
       };
+    };
+
+    users = lib.mkIf trackApiserver {
+      users.${scriptUser} = {
+        isSystemUser = true;
+        group = scriptUser;
+      };
+      groups.${scriptUser} = { };
     };
 
     services.haproxy = {
@@ -106,6 +121,11 @@ in
           ) backends}
       '';
     };
+
+    # nixpkgs' unit starts haproxy on the fixed path /etc/haproxy.cfg and
+    # declares no trigger, so a new backend list would otherwise wait for a
+    # reboot. Its ExecReload keeps established connections.
+    systemd.services.haproxy.reloadTriggers = [ config.environment.etc."haproxy.cfg".source ];
 
     networking.firewall.allowedTCPPorts = [
       cluster.apiServerPort

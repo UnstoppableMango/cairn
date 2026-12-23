@@ -7,7 +7,9 @@ cluster: `VIP:6443` → round-robin to each apiserver node's internal port.
   `keepalivedPriority` wins the VIP.
 - **HAProxy** — binds the VIP on `:6443`, backends built from the
   [apiserver](../apiserver) service's exported `ip:port` list (clan's
-  `endpoints` export interface).
+  `endpoints` export interface). A deploy that changes the generated config,
+  such as a new backend list, reloads haproxy rather than restarting it, so
+  established apiserver connections survive.
 
 ## Health checking
 
@@ -30,6 +32,11 @@ machine, since it asks whether *this* machine's apiserver is ready. A
 loadbalancer machine that fronts apiservers it does not run gets HAProxy's
 backend checks and a priority-only VIP election, which is the correct
 behaviour: there is no local apiserver whose health should move the VIP.
+
+The track script runs as `keepalived_script`, an unprivileged system user
+and group the role creates alongside it. keepalived refuses to run a script
+whose user does not exist and carries on without it, and the NixOS keepalived
+module names that user by default without creating it.
 
 `healthCheck.interval`, `.fall` and `.rise` tune the keepalived probe cadence.
 Disabling the health check falls back to plain TCP checks and a
