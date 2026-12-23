@@ -107,6 +107,11 @@ in
       '';
     };
 
+    # nixpkgs' unit starts haproxy on the fixed path /etc/haproxy.cfg and
+    # declares no trigger, so a new backend list would otherwise wait for a
+    # reboot. Its ExecReload keeps established connections.
+    systemd.services.haproxy.reloadTriggers = [ config.environment.etc."haproxy.cfg".source ];
+
     networking.firewall.allowedTCPPorts = [
       cluster.apiServerPort
     ];

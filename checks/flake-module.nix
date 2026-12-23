@@ -414,6 +414,14 @@ let
       cond = lib.hasInfix "httpchk GET /readyz" consumer.config.nixosConfigurations.cp1.config.services.haproxy.config;
     }
     {
+      msg = "a change to the HAProxy config reloads haproxy";
+      cond =
+        let
+          node = consumer.config.nixosConfigurations.cp1.config;
+        in
+        lib.elem node.environment.etc."haproxy.cfg".source node.systemd.services.haproxy.reloadTriggers;
+    }
+    {
       msg = "keepalived tracks local apiserver readiness for the VIP election";
       cond =
         consumer.config.nixosConfigurations.cp1.config.services.keepalived.vrrpInstances.VI_K8S.trackScripts

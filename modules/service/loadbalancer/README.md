@@ -7,7 +7,9 @@ cluster: `VIP:6443` → round-robin to each apiserver node's internal port.
   `keepalivedPriority` wins the VIP.
 - **HAProxy** — binds the VIP on `:6443`, backends built from the
   [apiserver](../apiserver) service's exported `ip:port` list (clan's
-  `endpoints` export interface).
+  `endpoints` export interface). A deploy that changes the generated config,
+  such as a new backend list, reloads haproxy rather than restarting it, so
+  established apiserver connections survive.
 
 ## Health checking
 
