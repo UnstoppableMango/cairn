@@ -25,7 +25,18 @@ in
       '';
     };
 
-    package = lib.mkPackageOption pkgs "nix-snapshotter" { };
+    package = lib.mkOption {
+      type = lib.types.package;
+      default = pkgs.nix-snapshotter.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [ ./nix-snapshotter-remap-ids.patch ];
+      });
+      defaultText = lib.literalMD "`pkgs.nix-snapshotter`, patched to remap ids";
+      description = ''
+        The nix-snapshotter package to use. Upstream never turns on id
+        remapping in its embedded overlay snapshotter, so without the default's
+        patch no `hostUsers: false` pod can start.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -70,7 +81,7 @@ in
         type = "snapshot";
         address = socket;
         # nix-snapshotter does not advertise remap-ids, so for a
-        # user-namespaced pod containerd falls back to chowning the whole
+        # user-namespaced pod containerd would fall back to chowning the whole
         # snapshot, which fails on the read-only store bind mounts. Declared
         # here, containerd passes the id mapping instead; store paths that
         # stay unmapped read as the overflow uid, which a read-only store
