@@ -3,6 +3,9 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
+    # The stable release the single-node VM test also runs on, so a module that
+    # drifts between branches fails here before a stable consumer picks it up.
+    nixpkgs-stable.url = "github:nixos/nixpkgs?ref=nixos-26.11";
     systems.url = "github:UnstoppableMango/nix-systems";
 
     flake-parts = {
@@ -103,7 +106,7 @@
               checks = forCi (
                 system:
                 removeAttrs config.flake.checks.${system} (
-                  lib.attrNames config.allSystems.${system}.clan.nixosTests
+                  lib.attrNames config.allSystems.${system}.clan.nixosTests ++ [ "single-node-cluster-stable" ]
                 )
               );
               packages = forCi (system: config.flake.packages.${system});
@@ -151,6 +154,12 @@
             clan.nixosTests.single-node-cluster = import ./examples/single-node/tests/vm/default.nix {
               inherit cairnModules;
             };
+
+            imports = [
+              (lib.modules.importApply ./nix/checks/single-node-stable.nix {
+                inherit inputs cairnModules;
+              })
+            ];
 
             # Pods running straight off the node's nix store and building
             # through its nix-daemon; see the test for what it settles.
