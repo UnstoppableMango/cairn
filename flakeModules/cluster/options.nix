@@ -717,6 +717,57 @@ let
           };
         };
 
+        kube-state-metrics = {
+          inherit (common "kube-state-metrics") settings extraModules;
+
+          enable = mkOption {
+            type = types.bool;
+            default = false;
+            description = "Bootstrap kube-state-metrics manifests via inoculant, exposing object state as Prometheus metrics.";
+          };
+
+          machines = mkMachinesOption {
+            default = controlPlane;
+            defaultText = "every control-plane machine";
+            description = "Machines kube-state-metrics may be scheduled onto, and from which its manifests are bootstrapped.";
+          };
+
+          nodeNames = mkOption {
+            type = types.nullOr (types.listOf types.str);
+            default = null;
+            description = ''
+              Machines kube-state-metrics pods may be scheduled onto, as node
+              affinity in the generated Deployment. `null` uses `machines`.
+              These must run a kubelet, since that is where the image is seeded.
+            '';
+          };
+
+          replicas = mkOption {
+            type = types.int;
+            default = 1;
+            description = "Number of kube-state-metrics pod replicas.";
+          };
+
+          extraArgs = mkOption {
+            type = types.listOf types.str;
+            default = [ ];
+            example = [ "--resources=pods,deployments" ];
+            description = "Extra arguments appended to the kube-state-metrics container's command line.";
+          };
+
+          package = mkOption {
+            type = types.nullOr types.package;
+            default = null;
+            description = "kube-state-metrics build the image is made from. `null` takes the cluster's pinned kubepkgs minor, or kubepkgs' newest when nothing is pinned.";
+          };
+
+          image = mkOption {
+            type = types.nullOr types.package;
+            default = null;
+            description = "Docker image seeded for the kube-state-metrics container. `null` keeps the service's own image, built from `package`.";
+          };
+        };
+
         flux = {
           inherit (common "flux") settings extraModules;
 

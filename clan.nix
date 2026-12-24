@@ -43,6 +43,9 @@ in
   modules."@UnstoppableMango/metrics-server" = importApply ./modules/service/metrics-server {
     inherit cairnLib kubepkgs;
   };
+  modules."@UnstoppableMango/kube-state-metrics" = importApply ./modules/service/kube-state-metrics {
+    inherit cairnLib kubepkgs;
+  };
   modules."@UnstoppableMango/flux" = importApply ./modules/service/flux {
     inherit a2b;
   };

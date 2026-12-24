@@ -1,6 +1,7 @@
-# Regression check for #37: `inoculant`, `flux`, `kubelet`, `etcd` and
-# `kubeconfig` are the services that close over cairn's *own* flake inputs
-# (`inoculant` / `a2b` / `kubepkgs`). If those are reached through a module argument that only
+# Regression check for #37: `inoculant`, `flux`, `kubelet`, `etcd`,
+# `kubeconfig`, `metrics-server` and `kube-state-metrics` are the services
+# that close over cairn's *own* flake inputs (`inoculant` / `a2b` /
+# `kubepkgs`). If those are reached through a module argument that only
 # exists inside cairn's own flake.nix (e.g. an `inputs` specialArg),
 # resolving the service blows up with `error: attribute 'inputs' missing`,
 # but only once a machine is actually assigned one of the roles, since
@@ -57,6 +58,10 @@ let
     # it walks etcd's version module.
     etcd = builtins.unsafeDiscardStringContext "${node1.services.etcd.package}";
     kubectl = builtins.unsafeDiscardStringContext "${node1.cluster.cairn.kubeconfig.kubectl}";
+    # Both addons close over kubepkgs; forcing their images walks it.
+    metrics-server = builtins.unsafeDiscardStringContext "${node1.cluster.cairn.metricsServer.image}";
+    kube-state-metrics = builtins.unsafeDiscardStringContext "${node1.cluster.cairn.kubeStateMetrics.image
+    }";
     flux =
       assert cfg.manifestFiles != [ ];
       map (drv: builtins.unsafeDiscardStringContext "${drv}") cfg.manifestFiles;

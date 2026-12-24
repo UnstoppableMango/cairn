@@ -89,5 +89,12 @@
 
       roles.control-plane.tags.control-plane = { };
     };
+
+    kube-state-metrics = {
+      module.name = "@UnstoppableMango/kube-state-metrics";
+      module.input = moduleInput;
+
+      roles.control-plane.tags.control-plane = { };
+    };
   };
 }

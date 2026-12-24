@@ -97,6 +97,9 @@
     # The image comes from the pinned minor's kubepkgs build.
     metrics-server.enable = true;
 
+    # Optional: object state as Prometheus metrics, for a scraper you bring.
+    kube-state-metrics.enable = true;
+
     # Optional: point Flux at your own GitOps repository. Drop this block
     # entirely if you don't want a GitOps bootstrap.
     flux = {

@@ -25,6 +25,18 @@ let
     extraArgs = [ "--v=2" ];
   };
 
+  kubeStateMetrics = import ../modules/service/kube-state-metrics/manifests.nix {
+    image = {
+      imageName = "kube-state-metrics";
+      imageTag = "2.20.0";
+    };
+    nodeNames = [ "cp1" ];
+    replicas = 2;
+    extraArgs = [ "--v=2" ];
+  };
+
+  ksmContainer = lib.head kubeStateMetrics.kube-state-metrics-deployment.spec.template.spec.containers;
+
   container = lib.head metricsServer.metrics-server-deployment.spec.template.spec.containers;
 
   hasArg = prefix: lib.any (a: lib.hasPrefix prefix a) container.args;
@@ -107,6 +119,53 @@ let
             "cp2"
           ];
     }
+    {
+      msg = "kube-state-metrics runs the seeded image, never pulled";
+      cond = ksmContainer.image == "kube-state-metrics:2.20.0" && ksmContainer.imagePullPolicy == "Never";
+    }
+    {
+      msg = "kube-state-metrics pods only schedule onto nodes that advertise the seeded image tag";
+      cond =
+        let
+          affinity = kubeStateMetrics.kube-state-metrics-deployment.spec.template.spec.affinity;
+          terms = affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms;
+        in
+        lib.elem {
+          key = seededImage.label "kube-state-metrics";
+          operator = "In";
+          values = [ "2.20.0" ];
+        } (lib.head terms).matchExpressions;
+    }
+    {
+      # An exporter only reads the API; a write verb here would be an
+      # escalation path for anyone who can exec into the pod.
+      msg = "the kube-state-metrics ClusterRole grants list/watch and nothing else";
+      cond =
+        let
+          rules = kubeStateMetrics.kube-state-metrics-cr.rules;
+        in
+        rules != [ ]
+        && lib.all (
+          r:
+          r.verbs == [
+            "list"
+            "watch"
+          ]
+        ) rules
+        && lib.any (r: lib.elem "pods" r.resources) rules;
+    }
+    {
+      msg = "the kube-state-metrics Service exposes the metrics port";
+      cond = lib.any (
+        p: p.port == 8080 && p.targetPort == "http-metrics"
+      ) kubeStateMetrics.kube-state-metrics-svc.spec.ports;
+    }
+    {
+      msg = "kube-state-metrics settings the option tree threads through reach the manifests";
+      cond =
+        kubeStateMetrics.kube-state-metrics-deployment.spec.replicas == 2
+        && lib.elem "--v=2" ksmContainer.args;
+    }
   ];
 
   failures = map (e: e.msg) (lib.filter (e: !e.cond) expectations);
@@ -118,6 +177,7 @@ lib.throwIf (failures != [ ])
       # Forces every manifest through the JSON serialization inoculant
       # renders them with on the machine.
       echo ${builtins.hashString "sha256" (builtins.toJSON metricsServer)} > /dev/null
+      echo ${builtins.hashString "sha256" (builtins.toJSON kubeStateMetrics)} > /dev/null
       touch "$out"
     ''
   )
