@@ -29,8 +29,10 @@ Serial specs run in a second pass, after the parallel one.
 
 The VM has no network, so a fixed-output derivation fetches the test images from `registry.k8s.io` and the kubelet imports them at start.
 `e2e.test --list-images` names the tags, so they follow the Kubernetes version.
-A Kubernetes bump that moves a tag fails the build with a hash mismatch, and the error prints the new `outputHash`.
-A spec that needs an image outside the fetched set fails with `ErrImageNeverPull` or `ImagePullBackOff`; add the image's name to the `grep` in the test.
+A Kubernetes bump in kubepkgs fetches the images again, and when a tag moved the build fails with a hash mismatch that prints the new `outputHash`.
+A change to the image list alone does not fetch again: set `outputHash = lib.fakeHash`, build, and copy the hash the error prints.
+The hash is of the amd64 images, so the runs exist on `x86_64-linux` only.
+A spec that needs an image outside the fetched set fails with `ErrImageNeverPull` or `ImagePullBackOff`; add the image's name to the `grep` in the test and refresh the hash.
 
 The VM runs skip four of the 462 specs, which this cluster cannot pass:
 

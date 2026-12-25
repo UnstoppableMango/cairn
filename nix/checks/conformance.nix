@@ -2,7 +2,7 @@
 # nor Hercules builds: the whole suite, and the sig-network specs alone for a
 # run short enough for every PR.
 { inputs, cairnModules }:
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 let
   conformance = (import "${inputs.nixpkgs}/nixos/lib" { }).runTest {
     imports = [
@@ -19,7 +19,8 @@ let
   };
 in
 {
-  legacyPackages = {
+  # The image hash is of the amd64 images.
+  legacyPackages = lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
     inherit conformance;
     conformance-network = conformance.extend {
       modules = [

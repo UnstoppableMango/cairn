@@ -39,7 +39,9 @@ let
   # the conformance set. A new Kubernetes patch can move a tag, which changes
   # the hash.
   images =
-    pkgs.runCommand "conformance-images"
+    # A fixed-output path is found by name and hash alone, so the name
+    # carries the version: a new one fetches again and shows a stale hash.
+    pkgs.runCommand "conformance-images-${release.kubectl.version}"
       {
         nativeBuildInputs = [
           e2e
@@ -119,6 +121,9 @@ in
 
       ${run config.nodes.node1.virtualisation.cores "(${cfg.labels}) && !Serial"}
       ${run 1 "(${cfg.labels}) && Serial"}
+
+      # Ginkgo passes when a filter selects nothing.
+      node1.succeed("grep -q '^Ran [1-9]' /tmp/conformance/e2e.log")
 
       # e2e.log and each pass's JUnit report become the build's output.
       node1.copy_from_machine("/tmp/conformance")
