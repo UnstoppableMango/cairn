@@ -54,7 +54,7 @@ let
       ''
         mkdir $out
         for image in $(e2e.test --list-images | grep -E \
-          '/(agnhost|busybox|etcd|glibc-dns-testing|nautilus|nginx|nonewprivs|pause|regression-issue-74839|sample-apiserver):'); do
+          '^registry\.k8s\.io/(e2e-test-images/)?(agnhost|busybox|etcd|glibc-dns-testing|nautilus|nginx|nonewprivs|pause|regression-issue-74839|sample-apiserver):'); do
           skopeo --insecure-policy --tmpdir "$TMPDIR" copy "docker://$image" \
             "docker-archive:$out/''${image//[\/:]/_}.tar:$image"
         done
