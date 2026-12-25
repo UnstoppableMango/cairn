@@ -59,9 +59,14 @@ let
         done
       '';
 
-  # Specs this VM cannot pass: it has one node, and no registry for the two
-  # that pull with a policy of Always to reach.
-  skip = "at least two untainted nodes|ImageVolume.*pull policy of Always|PodCertificate.*mTLS connection";
+  # Specs this VM cannot pass: the first two need a second node, and the
+  # last two pull with a policy of Always, which needs a registry.
+  skip = lib.concatStringsSep "|" [
+    "at least two untainted nodes"
+    "Daemon set.*rollback without unnecessary restarts"
+    "ImageVolume.*pull policy of Always"
+    "PodCertificate.*mTLS connection"
+  ];
 
   # Serial specs cannot share the cluster with others, so they get a pass of
   # their own after the parallel one.

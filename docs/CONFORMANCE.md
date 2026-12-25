@@ -21,7 +21,8 @@ It builds `e2e.test` from the source of that kubepkgs release, so the specs matc
 nix build .#legacyPackages.x86_64-linux.conformance --option allow-import-from-derivation true --print-build-logs
 ```
 
-The build needs KVM, and the parallel pass alone takes about 35 minutes on a four-core machine.
+The build needs KVM.
+On a four-core machine the parallel pass takes about 30 minutes and the serial pass about 20.
 It succeeds only when every spec passes.
 Its output holds `e2e.log` and the JUnit report of each pass.
 Serial specs run in a second pass, after the parallel one.
@@ -31,9 +32,9 @@ The VM has no network, so a fixed-output derivation fetches the test images from
 A Kubernetes bump that moves a tag fails the build with a hash mismatch, and the error prints the new `outputHash`.
 A spec that needs an image outside the fetched set fails with `ErrImageNeverPull` or `ImagePullBackOff`; add the image's name to the `grep` in the test.
 
-The VM runs skip three specs that this cluster cannot pass:
+The VM runs skip four of the 462 specs, which this cluster cannot pass:
 
-- `should have at least two untainted nodes`, because the cluster has one node.
+- `should have at least two untainted nodes` and `Daemon set should rollback without unnecessary restarts`, because the cluster has one node.
 - `ImageVolume should succeed with pod and pull policy of Always` and `Projected PodCertificate should allow server and client pods to establish an mTLS connection`, because their pods pull with a policy of `Always`, which needs a registry.
 
 To run other specs, change `conformance.labels`, a [Ginkgo label filter](https://onsi.github.io/ginkgo/#spec-labels).
