@@ -159,6 +159,10 @@
               (lib.modules.importApply ./nix/checks/single-node-stable.nix {
                 inherit inputs cairnModules;
               })
+              (lib.modules.importApply ./nix/checks/conformance.nix {
+                inherit cairnModules;
+                inherit (inputs) kubepkgs;
+              })
             ];
 
             # Pods running straight off the node's nix store and building

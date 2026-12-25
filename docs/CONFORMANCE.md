@@ -1,0 +1,47 @@
+# Conformance
+
+Cairn runs the upstream Kubernetes conformance suite, the specs labelled `[Conformance]` in `e2e.test`, in three ways.
+
+| Run | Cluster | Specs | Trigger |
+| --- | --- | --- | --- |
+| `checks.conformance` | one-node VM | `sig-network` conformance specs | `nix flake check`, so every PR |
+| `legacyPackages.conformance` | one-node VM | every conformance spec | the `Conformance` workflow: weekly, on demand, and on a PR that changes the test |
+| sonobuoy | a deployed cluster | every conformance spec | by hand |
+
+## The VM runs
+
+Both VM runs are the NixOS test in `examples/single-node/tests/conformance`.
+It boots the cluster the `single-node-cluster` test boots, pinned to kubepkgs' latest Kubernetes minor.
+It builds `e2e.test` from the source of that kubepkgs release, so the specs match the cluster's version.
+
+```sh
+nix build .#legacyPackages.x86_64-linux.conformance --option allow-import-from-derivation true --print-build-logs
+```
+
+The build needs KVM and takes hours.
+It succeeds only when every spec passes.
+Its output holds `e2e.log` and the JUnit report of each pass.
+Serial specs run in a second pass, after the parallel one.
+
+The VM has no network, so a fixed-output derivation fetches the test images from `registry.k8s.io` and the kubelet imports them at start.
+`e2e.test --list-images` names the tags, so they follow the Kubernetes version.
+A Kubernetes bump that moves a tag fails the build with a hash mismatch, and the error prints the new `outputHash`.
+A spec that needs an image outside the fetched set fails with `ErrImageNeverPull` or `ImagePullBackOff`; add the image's name to the `grep` in the test.
+
+To run other specs, change `conformance.labels`, a [Ginkgo label filter](https://onsi.github.io/ginkgo/#spec-labels).
+
+## A certifying run
+
+The VM cluster has one node, and the specs that need two schedulable nodes skip themselves there.
+A run that counts for [CNCF certification](https://github.com/cncf/k8s-conformance) needs a deployed cluster with at least two schedulable nodes and access to `registry.k8s.io`.
+On a machine with the cluster's admin kubeconfig:
+
+```sh
+nix shell nixpkgs#sonobuoy
+sonobuoy run --mode certified-conformance --wait
+sonobuoy retrieve
+sonobuoy delete --wait
+```
+
+The suite creates and deletes namespaces, and its disruptive specs taint nodes and restart pods.
+Run it on a cluster that holds no workloads.

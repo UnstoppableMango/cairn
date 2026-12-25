@@ -1,0 +1,29 @@
+name: Conformance
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 9 * * 6"
+  pull_request:
+    paths:
+      - .github/workflows/conformance.yml
+      - examples/single-node/tests/conformance/**
+      - nix/checks/conformance.nix
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: unmango/actions/setup-nix@e8bbcbd12a2c521c5cb36957c00a7a8f4fe2e766 # v2.0.0
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+          extra_nix_config: |
+            allow-import-from-derivation = true
+      # bubblewrap, which clan's vars generators use, needs unprivileged user
+      # namespaces, and ubuntu-latest restricts them through AppArmor.
+      - run: sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0
+      - run: nix build .#legacyPackages.x86_64-linux.conformance --print-build-logs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: conformance
+          path: result/
