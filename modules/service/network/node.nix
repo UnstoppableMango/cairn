@@ -47,18 +47,35 @@ in
       kubeconfig = flannelKubeconfig;
       nodeName = config.networking.hostName;
     };
-    services.kubernetes.kubelet.cni.config = lib.mkDefault [
-      {
-        name = "cni0";
-        type = "flannel";
-        cniVersion = "0.3.1";
-        delegate = {
-          isDefaultGateway = true;
-          hairpinMode = true;
-          bridge = "cni0";
-        };
-      }
-    ];
+    # A conflist, which `cni.config` cannot write, so that `portmap` chains
+    # after flannel and a pod's hostPort works. A machine that sets
+    # `cni.config` keeps its own configuration.
+    services.kubernetes.kubelet.cni.configDir =
+      lib.mkIf (config.services.kubernetes.kubelet.cni.config == [ ])
+        (
+          lib.mkDefault (
+            pkgs.writeTextDir "10-flannel.conflist" (
+              builtins.toJSON {
+                name = "cni0";
+                cniVersion = "0.3.1";
+                plugins = [
+                  {
+                    type = "flannel";
+                    delegate = {
+                      isDefaultGateway = true;
+                      hairpinMode = true;
+                      bridge = "cni0";
+                    };
+                  }
+                  {
+                    type = "portmap";
+                    capabilities.portMappings = true;
+                  }
+                ];
+              }
+            )
+          )
+        );
     networking.dhcpcd.denyInterfaces = [
       "cni0*"
       "flannel*"

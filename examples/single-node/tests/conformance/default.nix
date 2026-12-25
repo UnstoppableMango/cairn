@@ -25,7 +25,7 @@ let
     pname = "kubernetes-e2e";
     buildPhase = ''
       runHook preBuild
-      go test -c -o $out/bin/e2e.test ./test/e2e
+      go test -c -ldflags "''${ldflags[*]}" -o $out/bin/e2e.test ./test/e2e
       go build -o $out/bin/ginkgo ./vendor/github.com/onsi/ginkgo/v2/ginkgo
       runHook postBuild
     '';
@@ -60,13 +60,17 @@ let
         done
       '';
 
+  # Two specs this VM cannot pass: it has one node, and no registry for a
+  # pull policy of Always to reach.
+  skip = "at least two untainted nodes|ImageVolume.*pull policy of Always";
+
   # Serial specs cannot share the cluster with others, so they get a pass of
   # their own after the parallel one.
   run = procs: labels: ''
     node1.succeed(
         "mkdir -p /tmp/conformance && cd /tmp/conformance &&"
         " ginkgo --procs=${toString procs} --timeout=24h --no-color"
-        " --label-filter='${labels}'"
+        " --label-filter='${labels}' --skip='${skip}'"
         " /run/current-system/sw/bin/e2e.test --"
         " --kubeconfig=/etc/kubernetes/admin.kubeconfig --provider=skeleton"
         " --disable-log-dump --report-dir=/tmp/conformance/procs-${toString procs}"

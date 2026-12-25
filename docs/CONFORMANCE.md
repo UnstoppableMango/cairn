@@ -28,11 +28,16 @@ The VM has no network, so a fixed-output derivation fetches the test images from
 A Kubernetes bump that moves a tag fails the build with a hash mismatch, and the error prints the new `outputHash`.
 A spec that needs an image outside the fetched set fails with `ErrImageNeverPull` or `ImagePullBackOff`; add the image's name to the `grep` in the test.
 
+The VM runs skip two specs that this cluster cannot pass:
+
+- `should have at least two untainted nodes`, because the cluster has one node.
+- `ImageVolume should succeed with pod and pull policy of Always`, because a pull policy of `Always` needs a registry.
+
 To run other specs, change `conformance.labels`, a [Ginkgo label filter](https://onsi.github.io/ginkgo/#spec-labels).
 
 ## A certifying run
 
-The VM cluster has one node, and the specs that need two schedulable nodes skip themselves there.
+The VM cluster has one node, so the VM runs leave out the two specs above, and the specs that need two schedulable nodes skip themselves.
 A run that counts for [CNCF certification](https://github.com/cncf/k8s-conformance) needs a deployed cluster with at least two schedulable nodes and access to `registry.k8s.io`.
 On a machine with the cluster's admin kubeconfig:
 
