@@ -336,6 +336,9 @@ in
       };
     };
 
+    # nixpkgs sets the data directory's owner and leaves its group as root.
+    systemd.tmpfiles.settings."10-etcd".${config.services.etcd.dataDir}.d.group = "etcd";
+
     # The `+` prefix runs the hook as root rather than the unit's `etcd` user,
     # which cannot read the `kubernetes`-owned client key. Failing here keeps
     # etcd from starting, which is what should happen when the registration
