@@ -7,6 +7,8 @@ in
 {
   name = "single-node-cluster";
 
+  imports = [ ./kube-bench.nix ];
+
   clan = {
     directory = ./.;
 
@@ -220,6 +222,9 @@ in
         "kubectl get node node1 -o jsonpath='{.metadata.labels}'"
         " | grep -q 'node-role.kubernetes.io/control-plane'"
     )
+
+    # The CIS benchmark, less the checks kube-bench.nix lists as skipped.
+    node1.succeed("cairn-cis --noremediations >&2")
 
     # Last, since it stops the apiserver. keepalived drops a track script
     # whose user does not exist and carries on without it, so a running

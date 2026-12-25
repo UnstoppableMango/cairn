@@ -19,3 +19,10 @@ declared in `../etcd-client.nix`, shared with the [etcd](../etcd) role.
 `false`. CSI node plugins and Ceph OSD daemons hardcode
 `securityContext.privileged`, and the apiserver rejects them at admission
 without it. Set it to `false` on clusters that run no such workload.
+
+The apiserver writes an audit log to `/var/log/kubernetes/audit.log`, at the
+`Metadata` level: every write, and every request that touches a Secret,
+ConfigMap or token. Reads of anything else and lease renewals are left out.
+It keeps ten rotated files of 100 MB for 30 days, so about 1.1 GB at most.
+Profiling endpoints are off on the apiserver, controller manager and
+scheduler.

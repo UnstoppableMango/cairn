@@ -177,6 +177,17 @@ in
       # directly on services.kubernetes.kubelet.extraConfig.
       extraConfig = {
         maxPods = cfg.maxPods;
+        # kubelet already refuses anonymous requests when it reads a config
+        # file. Scanners read the file, so it says so. nixpkgs merges this
+        # block over its `authentication` whole, so the rest is restated.
+        authentication = {
+          anonymous.enabled = false;
+          x509.clientCAFile = pki.ca.cert;
+          webhook = {
+            enabled = true;
+            cacheTTL = "10s";
+          };
+        };
       }
       // lib.optionalAttrs (cfg.systemReserved != { }) { inherit (cfg) systemReserved; }
       // lib.optionalAttrs (cfg.kubeReserved != { }) { inherit (cfg) kubeReserved; }

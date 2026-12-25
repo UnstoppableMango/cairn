@@ -2,11 +2,59 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
   cfg = config.cluster.cairn.apiserver;
   pki = config.cluster.cairn.pki;
+
+  # First match wins. Reads and lease renewals are most of the traffic and
+  # say little, so only writes and every touch of a credential are kept.
+  auditPolicy = pkgs.writeText "audit-policy.json" (
+    builtins.toJSON {
+      apiVersion = "audit.k8s.io/v1";
+      kind = "Policy";
+      omitStages = [ "RequestReceived" ];
+      rules = [
+        {
+          level = "Metadata";
+          resources = [
+            {
+              group = "";
+              resources = [
+                "secrets"
+                "configmaps"
+                "serviceaccounts/token"
+              ];
+            }
+            {
+              group = "authentication.k8s.io";
+              resources = [ "tokenreviews" ];
+            }
+          ];
+        }
+        {
+          level = "None";
+          verbs = [
+            "get"
+            "list"
+            "watch"
+          ];
+        }
+        {
+          level = "None";
+          resources = [
+            {
+              group = "coordination.k8s.io";
+              resources = [ "leases" ];
+            }
+          ];
+        }
+        { level = "Metadata"; }
+      ];
+    }
+  );
 
   apiserverHosts = [
     config.cluster.cairn.vip
@@ -109,6 +157,12 @@ in
           "--requestheader-group-headers=X-Remote-Group"
           "--requestheader-username-headers=X-Remote-User"
           "--enable-aggregator-routing=true"
+          "--profiling=false"
+          "--audit-policy-file=${auditPolicy}"
+          "--audit-log-path=/var/log/kubernetes/audit.log"
+          "--audit-log-maxage=30"
+          "--audit-log-maxbackup=10"
+          "--audit-log-maxsize=100"
         ];
         etcd = {
           servers = cfg.etcdEndpoints;
@@ -119,6 +173,7 @@ in
       };
 
       controllerManager = {
+        extraOpts = "--profiling=false";
         rootCaFile = pki.ca.bundle;
         serviceAccountKeyFile = pki.certs."sa".key;
         kubeconfig = {
@@ -127,10 +182,20 @@ in
         };
       };
 
-      scheduler.kubeconfig = {
-        certFile = pki.certs."scheduler-cert".cert;
-        keyFile = pki.certs."scheduler-cert".key;
+      scheduler = {
+        extraOpts = "--profiling=false";
+        kubeconfig = {
+          certFile = pki.certs."scheduler-cert".cert;
+          keyFile = pki.certs."scheduler-cert".key;
+        };
       };
+    };
+
+    # The apiserver runs as `kubernetes` and cannot create its audit log's
+    # directory under /var/log.
+    systemd.services.kube-apiserver.serviceConfig = {
+      LogsDirectory = "kubernetes";
+      LogsDirectoryMode = "0700";
     };
 
     networking.firewall.allowedTCPPorts = [
