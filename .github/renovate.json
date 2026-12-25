@@ -6,7 +6,9 @@
   "packageRules": [
     {
       "description": "Keep the lock refresh current so new kubepkgs releases reach this flake",
-      "matchUpdateTypes": ["lockFileMaintenance"],
+      "matchUpdateTypes": [
+        "lockFileMaintenance"
+      ],
       "rebaseWhen": "behind-base-branch"
     }
   ]
