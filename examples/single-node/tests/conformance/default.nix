@@ -113,7 +113,7 @@ in
       ${run 1 "(${cfg.labels}) && Serial"}
 
       # e2e.log and each pass's JUnit report become the build's output.
-      node1.copy_from_vm("/tmp/conformance")
+      node1.copy_from_machine("/tmp/conformance")
     '';
   };
 }
