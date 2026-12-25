@@ -102,9 +102,9 @@ in
           done
         '';
 
-        virtualisation.cores = 4;
+        # Small by default: `nix flake check` boots every VM test at once.
+        virtualisation.cores = lib.mkDefault 2;
         virtualisation.diskSize = lib.mkForce 16384;
-        virtualisation.memorySize = lib.mkForce 8192;
       };
 
     testScript = lib.mkForce ''
@@ -113,7 +113,7 @@ in
       node1.wait_for_unit("kubelet.service")
       node1.wait_until_succeeds("kubectl get nodes | grep -q ' Ready'")
 
-      ${run 4 "(${cfg.labels}) && !Serial"}
+      ${run config.nodes.node1.virtualisation.cores "(${cfg.labels}) && !Serial"}
       ${run 1 "(${cfg.labels}) && Serial"}
 
       # e2e.log and each pass's JUnit report become the build's output.

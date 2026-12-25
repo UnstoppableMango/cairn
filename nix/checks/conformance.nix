@@ -20,6 +20,10 @@
         {
           conformance.labels = lib.mkForce "Conformance";
           globalTimeout = 6 * 60 * 60;
+          nodes.node1.virtualisation = {
+            cores = 4;
+            memorySize = lib.mkOverride 40 8192;
+          };
         }
       )
     ];
