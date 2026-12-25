@@ -61,10 +61,17 @@
       );
 
       # kube-bench ships its checks for a kubeadm host. NixOS has no /bin/ps,
-      # and nixpkgs configures etcd through its environment, which the etcd
-      # checks read only when a check names a command printing it.
+      # which the binary and the checks both call by that path.
+      kube-bench = pkgs.kube-bench.overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace cmd/util.go --replace-fail '"/bin/ps"' '"ps"'
+        '';
+      });
+
+      # nixpkgs configures etcd through its environment, which the etcd checks
+      # read only when a check names a command printing it.
       cfg = pkgs.runCommand "kube-bench-cfg" { nativeBuildInputs = [ pkgs.yq-go ]; } ''
-        cp -r ${pkgs.kube-bench}/share/kube-bench/cfg $out
+        cp -r ${kube-bench}/share/kube-bench/cfg $out
         chmod -R u+w $out
         cd $out/${benchmark}
         sed -i -E 's,/bin/(ps|cat|grep),\1,g' *.yaml
@@ -76,15 +83,17 @@
       environment.systemPackages = [
         (pkgs.writeShellApplication {
           name = "cairn-cis";
-          runtimeInputs = with pkgs; [
+          runtimeInputs = [
             kube-bench
+          ]
+          ++ (with pkgs; [
             coreutils
             findutils
             gawk
             gnugrep
             gnused
             procps
-          ];
+          ]);
           text = ''
             exec kube-bench run --config-dir ${cfg} --benchmark ${benchmark} \
               --targets master,etcd,controlplane,node \

@@ -224,7 +224,11 @@ in
     )
 
     # The CIS benchmark, less the checks kube-bench.nix lists as skipped.
-    node1.succeed("cairn-cis --noremediations >&2")
+    # Failures last: nix shows only the end of a failed build's log.
+    node1.succeed(
+        "cairn-cis --noremediations > /tmp/cis.txt"
+        " || { cat /tmp/cis.txt; grep -F '[FAIL]' /tmp/cis.txt; false; } >&2"
+    )
 
     # Last, since it stops the apiserver. keepalived drops a track script
     # whose user does not exist and carries on without it, so a running
