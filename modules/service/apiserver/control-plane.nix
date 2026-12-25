@@ -44,6 +44,10 @@ let
         }
         {
           level = "None";
+          verbs = [
+            "update"
+            "patch"
+          ];
           resources = [
             {
               group = "coordination.k8s.io";

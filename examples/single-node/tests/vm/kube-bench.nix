@@ -1,5 +1,5 @@
 # `cairn-cis` on node1: kube-bench's CIS Kubernetes Benchmark run, failing on
-# any check outside `skip`.
+# any FAIL outside `skip`. Manual checks report WARN and pass.
 {
   nodes.node1 =
     {

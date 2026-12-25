@@ -36,6 +36,6 @@ The rest are manual checks, which kube-bench reports as warnings.
 | 4.2.13 | `podPidsLimit` | The limit counts threads, and Ceph OSDs start thousands. | Add an option with no default. |
 | 1.2.29, 4.2.12 | Restrict TLS cipher suites | A client limited to CBC suites can no longer connect. Go's defaults are already close to the list. | Set them. |
 | 1.2.3 | `DenyServiceExternalIPs` | A Service can no longer gain an `externalIPs` entry. Existing entries stay. | Turn it on. |
-| 2.7 | A CA for etcd alone | Every etcd and apiserver certificate changes issuer, which needs a rollout that trusts both CAs. | Leave it. Only the apiserver holds an etcd client certificate. |
+| 2.7 | A CA for etcd alone | Every etcd and apiserver certificate changes issuer, which needs a rollout that trusts both CAs. | Leave it. The etcd client certificate is the one credential the shared CA exposes etcd to, and only the apiserver, the etcd members and `cluster.cairn.adminGroup` can read its key. |
 | 1.2.11 | `AlwaysPullImages` | Images seeded into containerd stop working, and those run CoreDNS and the other addons. | Leave it off. |
 | 1.2.9 | `EventRateLimit` | It needs limits tuned to each cluster. | Leave it off. |
