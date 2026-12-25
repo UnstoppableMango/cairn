@@ -47,7 +47,7 @@ let
           pkgs.skopeo
         ];
         outputHashMode = "recursive";
-        outputHash = lib.fakeHash;
+        outputHash = "sha256-uVvVc+Y/FQSww9eJvjHiK4lV5Idohsrx1O3Pk/TWSk0=";
         impureEnvVars = lib.fetchers.proxyImpureEnvVars;
         SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
       }
