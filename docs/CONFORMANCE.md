@@ -4,9 +4,12 @@ Cairn runs the upstream Kubernetes conformance suite, the specs labelled `[Confo
 
 | Run | Cluster | Specs | Trigger |
 | --- | --- | --- | --- |
-| `checks.conformance` | one-node VM | `sig-network` conformance specs | `nix flake check`, so every PR |
-| `legacyPackages.conformance` | one-node VM | every conformance spec | the `Conformance` workflow: weekly, on demand, and on a PR that changes the test |
+| `legacyPackages.conformance-network` | one-node VM | `sig-network` conformance specs | the `Conformance` workflow, on every PR |
+| `legacyPackages.conformance` | one-node VM | every conformance spec | the `Conformance` workflow, weekly and on demand |
 | sonobuoy | a deployed cluster | every conformance spec | by hand |
+
+Neither VM run is a flake check.
+`nix flake check` boots every VM test at once, and a fourth VM beside the others made them time out on a CI runner.
 
 ## The VM runs
 
@@ -18,7 +21,7 @@ It builds `e2e.test` from the source of that kubepkgs release, so the specs matc
 nix build .#legacyPackages.x86_64-linux.conformance --option allow-import-from-derivation true --print-build-logs
 ```
 
-The build needs KVM and takes hours.
+The build needs KVM, and the parallel pass alone takes about 35 minutes on a four-core machine.
 It succeeds only when every spec passes.
 Its output holds `e2e.log` and the JUnit report of each pass.
 Serial specs run in a second pass, after the parallel one.

@@ -160,8 +160,7 @@
                 inherit inputs cairnModules;
               })
               (lib.modules.importApply ./nix/checks/conformance.nix {
-                inherit cairnModules;
-                inherit (inputs) kubepkgs;
+                inherit inputs cairnModules;
               })
             ];
 

@@ -4,10 +4,6 @@ on:
   schedule:
     - cron: "0 9 * * 6"
   pull_request:
-    paths:
-      - .github/workflows/conformance.yml
-      - examples/single-node/tests/conformance/**
-      - nix/checks/conformance.nix
 jobs:
   conformance:
     runs-on: ubuntu-latest
@@ -22,7 +18,8 @@ jobs:
       # bubblewrap, which clan's vars generators use, needs unprivileged user
       # namespaces, and ubuntu-latest restricts them through AppArmor.
       - run: sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0
-      - run: nix build .#legacyPackages.x86_64-linux.conformance --print-build-logs
+      # A PR runs the sig-network specs; the schedule and a manual run, every spec.
+      - run: nix build .#legacyPackages.x86_64-linux.conformance${{ github.event_name == 'pull_request' && '-network' || '' }} --print-build-logs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: conformance

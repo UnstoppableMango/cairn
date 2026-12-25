@@ -1,31 +1,35 @@
-# The conformance VM test twice over: a subset as a flake check, and the whole
-# suite as `legacyPackages.conformance`, which neither `nix flake check` nor
-# Hercules builds.
-{ kubepkgs, cairnModules }:
-{ config, ... }:
-{
-  clan.nixosTests.conformance = {
+# The conformance VM test as `legacyPackages`, which neither `nix flake check`
+# nor Hercules builds: the whole suite, and the sig-network specs alone for a
+# run short enough for every PR.
+{ inputs, cairnModules }:
+{ pkgs, ... }:
+let
+  conformance = (import "${inputs.nixpkgs}/nixos/lib" { }).runTest {
     imports = [
+      inputs.clan-core.modules.nixosTest.clanTest
       (import ../../examples/single-node/tests/conformance/default.nix {
-        inherit cairnModules kubepkgs;
+        inherit cairnModules;
+        inherit (inputs) kubepkgs;
       })
     ];
-    conformance.labels = "Conformance && sig-network";
+    hostPkgs = pkgs;
+    defaults._module.args.clan-core = inputs.clan-core;
+    conformance.labels = "Conformance";
+    globalTimeout = 6 * 60 * 60;
   };
-
-  legacyPackages.conformance = config.checks.conformance.extend {
-    modules = [
-      (
-        { lib, ... }:
-        {
-          conformance.labels = lib.mkForce "Conformance";
-          globalTimeout = 6 * 60 * 60;
-          nodes.node1.virtualisation = {
-            cores = 4;
-            memorySize = lib.mkOverride 40 8192;
-          };
-        }
-      )
-    ];
+in
+{
+  legacyPackages = {
+    inherit conformance;
+    conformance-network = conformance.extend {
+      modules = [
+        (
+          { lib, ... }:
+          {
+            conformance.labels = lib.mkForce "Conformance && sig-network";
+          }
+        )
+      ];
+    };
   };
 }

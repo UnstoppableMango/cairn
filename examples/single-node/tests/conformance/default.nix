@@ -1,8 +1,7 @@
 # The upstream Kubernetes conformance suite against the one-node cluster the
 # single-node-cluster test boots, pinned to kubepkgs' latest minor so the
 # test binary and the cluster come from the same source. `conformance.labels`
-# picks the specs: the flake check runs a subset, and
-# `legacyPackages.conformance` runs them all. The specs that need two
+# picks the specs. The specs that need two
 # schedulable nodes skip themselves here, so this is not a certifying run;
 # docs/CONFORMANCE.md covers that.
 {
@@ -102,9 +101,9 @@ in
           done
         '';
 
-        # Small by default: `nix flake check` boots every VM test at once.
-        virtualisation.cores = lib.mkDefault 2;
+        virtualisation.cores = 4;
         virtualisation.diskSize = lib.mkForce 16384;
+        virtualisation.memorySize = lib.mkForce 8192;
       };
 
     testScript = lib.mkForce ''
