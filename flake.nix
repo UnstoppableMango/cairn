@@ -159,6 +159,9 @@
               (lib.modules.importApply ./nix/checks/single-node-stable.nix {
                 inherit inputs cairnModules;
               })
+              (lib.modules.importApply ./nix/checks/conformance.nix {
+                inherit inputs cairnModules;
+              })
             ];
 
             # Pods running straight off the node's nix store and building
