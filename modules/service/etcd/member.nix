@@ -328,7 +328,16 @@ in
       peerCertFile = pki.certs."etcd-peer-cert".cert;
       peerKeyFile = pki.certs."etcd-peer-cert".key;
       peerTrustedCaFile = pki.ca.cert;
+      # nixpkgs writes these two as `1`, which etcd accepts and a scanner
+      # comparing against `true` does not.
+      extraConf = {
+        CLIENT_CERT_AUTH = "true";
+        PEER_CLIENT_CERT_AUTH = "true";
+      };
     };
+
+    # nixpkgs sets the data directory's owner and leaves its group as root.
+    systemd.tmpfiles.settings."10-etcd".${config.services.etcd.dataDir}.d.group = "etcd";
 
     # The `+` prefix runs the hook as root rather than the unit's `etcd` user,
     # which cannot read the `kubernetes`-owned client key. Failing here keeps

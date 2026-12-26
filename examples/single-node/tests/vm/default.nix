@@ -7,6 +7,8 @@ in
 {
   name = "single-node-cluster";
 
+  imports = [ ./kube-bench.nix ];
+
   clan = {
     directory = ./.;
 
@@ -219,6 +221,13 @@ in
     node1.wait_until_succeeds(
         "kubectl get node node1 -o jsonpath='{.metadata.labels}'"
         " | grep -q 'node-role.kubernetes.io/control-plane'"
+    )
+
+    # The CIS benchmark, less the checks kube-bench.nix lists as skipped.
+    # Failures last: nix shows only the end of a failed build's log.
+    node1.succeed(
+        "cairn-cis --noremediations > /tmp/cis.txt"
+        " || { cat /tmp/cis.txt; grep -F '[FAIL]' /tmp/cis.txt; false; } >&2"
     )
 
     # Last, since it stops the apiserver. keepalived drops a track script
